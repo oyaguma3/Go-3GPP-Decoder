@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3GPP Decoder</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <!-- Local libraries as per requirement -->
+    <script src="/assets/js/htmx.min.js"></script>
+    <script src="/assets/js/alpine.min.js" defer></script>
+</head>
+
+<body>
+    <div class="container" x-data="decoderApp()">
+        <!-- Top Pane: Input -->
+        <div class="input-section">
+            <h2>Input Hex Dump</h2>
+            <form hx-post="/api/decode" hx-swap="none" hx-indicator="#loading"
+                @htmx:after-request="handleResponse($event)">
+
+                <div style="margin-bottom: 1rem; display: flex; gap: 1rem;">
+                    <div>
+                        <label style="font-weight: bold; display: block; margin-bottom: 0.2rem;">Generation</label>
+                        <select x-model="generation" @change="updateProtocols()" style="padding: 0.3rem;">
+                            <option value="">Select Generation</option>
+                            <option value="3G">3G</option>
+                            <option value="4G">4G</option>
+                            <option value="5G">5G</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-weight: bold; display: block; margin-bottom: 0.2rem;">Protocol</label>
+                        <select name="protocol" x-model="protocol" style="padding: 0.3rem;">
+                            <option value="">Select Protocol</option>
+                            <template x-for="p in availableProtocols" :key="p.value">
+                                <option :value="p.value" x-text="p.name"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+
+                <textarea name="hex" placeholder="Paste 3GPP Hex Dump here (e.g. 48656c6c6f)..."></textarea>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <button type="submit" :disabled="!protocol">Decode</button>
+                    <span id="loading" class="htmx-indicator">Decoding...</span>
+                </div>
+            </form>
+            <div x-show="error" style="color: red; margin-top: 10px; font-weight: bold;" x-text="error"></div>
+        </div>
+
+        <!-- Bottom Pane: Output -->
+        <div class="output-section">
+            <h2>Decode Result</h2>
+            <pre x-text="outputText"
+                style="white-space: pre-wrap; word-wrap: break-word; font-family: monospace;"></pre>
+            <div x-show="!outputText && !error" style="color: #666; font-style: italic; padding: 1rem;">
+                Select protocol, enter hex string above and click Decode.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PROTOCOLS = {
+            '3G': [
+                { name: 'NAS', value: 'gsm_a_dtap' },
+                { name: 'RRC DL DCCH', value: 'rrc.dl.dcch' },
+                { name: 'RRC UL DCCH', value: 'rrc.ul.dcch' },
+                { name: 'RRC DL CCCH', value: 'rrc.dl.ccch' },
+                { name: 'RRC UL CCCH', value: 'rrc.ul.ccch' },
+                { name: 'RRC BCCH BCH', value: 'rrc.bcch.bch' },
+                { name: 'RRC PCCH', value: 'rrc.pcch' }
+            ],
+            '4G': [
+                { name: 'NAS-EPS', value: 'nas-eps' },
+                { name: 'LTE RRC DL DCCH', value: 'lte_rrc.dl_dcch' },
+                { name: 'LTE RRC UL DCCH', value: 'lte_rrc.ul_dcch' },
+                { name: 'LTE RRC DL CCCH', value: 'lte_rrc.dl_ccch' },
+                { name: 'LTE RRC UL CCCH', value: 'lte_rrc.ul_ccch' },
+                { name: 'LTE RRC BCCH BCH', value: 'lte_rrc.bcch_bch' },
+                { name: 'LTE RRC PCCH', value: 'lte_rrc.pcch' }
+            ],
+            '5G': [
+                { name: 'NAS-5GS', value: 'nas-5gs' },
+                { name: 'NR RRC DL DCCH', value: 'nr-rrc.dl.dcch' },
+                { name: 'NR RRC UL DCCH', value: 'nr-rrc.ul.dcch' },
+                { name: 'NR RRC DL CCCH', value: 'nr-rrc.dl.ccch' },
+                { name: 'NR RRC UL CCCH', value: 'nr-rrc.ul.ccch' },
+                { name: 'NR RRC BCCH BCH', value: 'nr-rrc.bcch.bch' },
+                { name: 'NR RRC PCCH', value: 'nr-rrc.pcch' }
+            ]
+        };
+
+        function decoderApp() {
+            return {
+                outputText: '',
+                error: null,
+                generation: '',
+                protocol: '',
+                availableProtocols: [],
+
+                updateProtocols() {
+                    if (this.generation) {
+                        this.availableProtocols = PROTOCOLS[this.generation];
+                    } else {
+                        this.availableProtocols = [];
+                    }
+                    this.protocol = '';
+                },
+
+                handleResponse(event) {
+                    if (event.detail.successful) {
+                        this.outputText = event.detail.xhr.responseText;
+                        this.error = null;
+                    } else {
+                        this.error = "Request failed: " + event.detail.xhr.statusText;
+                        try {
+                            const errJson = JSON.parse(event.detail.xhr.responseText);
+                            if (errJson.error) this.error += " - " + errJson.error;
+                            if (errJson.details) console.error("Details:", errJson.details);
+                        } catch (e) {
+                            // If not JSON, just show the text
+                            this.error += " - " + event.detail.xhr.responseText;
+                        }
+                        this.outputText = '';
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>
