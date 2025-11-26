@@ -2,6 +2,8 @@
 
 A web-based tool to decode 3GPP packets (or any hex dump) using Wireshark's `tshark` backend.
 
+<img width="837" height="847" alt="decode_sample" src="https://github.com/user-attachments/assets/19cddf39-7e47-412d-96fd-fb4d1892ef10" />
+
 ## Prerequisites
 
 - **Go 1.23+**
@@ -48,3 +50,4 @@ A web-based tool to decode 3GPP packets (or any hex dump) using Wireshark's `tsh
 ## License
 
 MIT
+
